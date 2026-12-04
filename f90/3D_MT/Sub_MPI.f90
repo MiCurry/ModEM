@@ -180,7 +180,7 @@ end subroutine pack_userdef_control
    call MPI_Unpack(userdef_control_package, Nbytes, index, ctrl%wFile_EMrhs,80, MPI_CHARACTER,MPI_COMM_WORLD, ierr)
    call MPI_Unpack(userdef_control_package, Nbytes, index, ctrl%wFile_Sens,80, MPI_CHARACTER,MPI_COMM_WORLD, ierr)
 
-   ! Primary model and Primary Field Info
+   ! Primary Field Info (order must match the derived-type declaration order)
    call MPI_Unpack(userdef_control_package, Nbytes, index, ctrl%primary_model,80, MPI_CHARACTER,MPI_COMM_WORLD, ierr)
    call MPI_Unpack(userdef_control_package, Nbytes, index, ctrl%primary_model_file,80, MPI_CHARACTER,MPI_COMM_WORLD, ierr)
    call MPI_Unpack(userdef_control_package, Nbytes, index, ctrl%primary_field,80, MPI_CHARACTER,MPI_COMM_WORLD, ierr)
@@ -240,12 +240,24 @@ subroutine check_userdef_control_MPI (which_proc,ctrl)
     write(6,*)trim(which_proc),' : ctrl%rFile_Config ',trim(ctrl%rFile_Config)
     write(6,*)trim(which_proc),' : ctrl%rFile_Prior ',trim(ctrl%rFile_Prior)
 
+    if (trim(ctrl % primary_model) /= 'n') then ! 'hidden option' only print if it has been set via namelist
+        write(6,*)trim(which_proc),' : ctrl%primary_model',trim(ctrl%primary_model)
+    end if
+
+    if (trim(ctrl % primary_model_file) /= 'n') then ! 'hidden option' only print if it has been set via namelist
+        write(6,*)trim(which_proc),' : ctrl%primary_model_file',trim(ctrl%primary_model_file)
+    end if
+
     if (trim(ctrl % primary_field) /= 'n') then ! 'hidden option' only print if it has been set via namelist
         write(6,*)trim(which_proc),' : ctrl%primary_field',trim(ctrl%primary_field)
     end if
 
     if (trim(ctrl % primary_field_file) /= 'n') then ! 'hidden option' only print if it has been set via namelist
         write(6,*)trim(which_proc),' : ctrl%primary_field_file',trim(ctrl%primary_field_file)
+    end if
+
+    if (trim(ctrl % esoln_output) /= 'ALL') then ! only print if it has been set to something non-default via namelist
+        write(6,*)trim(which_proc),' : ctrl%esoln_output',trim(ctrl%esoln_output)
     end if
 
     write(6,*)trim(which_proc),' : ctrl%prefix ',trim(ctrl%prefix)

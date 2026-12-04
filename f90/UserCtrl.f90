@@ -54,19 +54,30 @@ module UserCtrl
 	character(80)       :: wFile_dModel
 	character(80)       :: wFile_EMsoln, wFile_EMrhs, wFile_Sens
 
-    ! Primary model information
-    character(80)       :: primary_model ! Method for primary field, 'avg', 'file'
-    character(80)       :: primary_model_file
+   ! Primary Field information (for the secondary field formulation, SFF)
+   ! primary_model: source of the 1D background model sigma1D, 'file' | 'average'
+   !                ('average' = laterally average the 3D model at each depth)
+   ! primary_field: source of the primary E-field, 'file' | 'compute'
+   !                ('compute' = compute the 1D primary internally)
+   character(80)       :: primary_model
+   character(80)       :: primary_model_file
+   character(80)       :: primary_field
+   character(80)       :: primary_field_file
 
-    ! Primary Field information
-    character(80)       :: primary_field ! Method for primary field, 'compute', 'file'
-    character(80)       :: primary_field_file
-
-    ! EM Solution Output Granularity
-    character(80)       :: esoln_output !  "ALL" | "PER_PERIOD" | "PER_PERIOD_MODE"
-
-    ! External source file location
-    character(80)       :: external_source_file
+   ! Output granularity for the EM solution (wFile_EMsoln, e.g. the -E job's
+   ! total field): 'ALL' (default) writes every transmitter/polarization
+   ! into ONE combined .esoln, exactly as before. 'PER_PERIOD' writes one
+   ! .esoln per transmitter (period), bundling all of its polarizations
+   ! (modes) together. 'PER_PERIOD_MODE' writes one .esoln per individual
+   ! (period,mode) pair -- the finest granularity, most useful for the
+   ! secondary field formulation's N-polarization output, where a single
+   ! combined file can otherwise get unwieldy for downstream per-mode
+   ! tooling. Applies to whatever is written, not only to SFF transmitters
+   ! specifically. See ioMod/ioAscii.f90's write_solnVectorMTX.
+   character(80)       :: esoln_output
+    
+   ! External source file location
+   character(80)       :: external_source_file
 
 	! Specify covariance configuration
 	character(80)       :: rFile_Cov
@@ -121,7 +132,7 @@ module UserCtrl
   ! Increment these when adding a new field to userdef_control
   ! These are used in Sub_MPI.f90 to pack/send/recieve the userdef_control
   ! package.
-  integer, parameter :: USER_CTRL_N_STRINGS = 37
+  integer, parameter :: USER_CTRL_N_STRINGS = 38
   integer, parameter :: USER_CTRL_N_INTEGERS = 2
   integer, parameter :: USER_CTRL_N_FLOAT_DOUBLES =  5
   integer, parameter :: USER_CTRL_N_LOGICALS = 4
@@ -165,7 +176,7 @@ Contains
     ctrl%primary_field_file = 'n'
     ctrl%primary_model = 'n'
     ctrl%primary_model_file ='n'
-    ctrl%esoln_output = 'n'
+    ctrl%esoln_output = 'ALL'
     ctrl%external_source_file = 'n'
 #ifdef HDF5
     ctrl%data_input_format ='HDF5'
@@ -1223,6 +1234,16 @@ Contains
      end if
 
      write(0,*) "Optional namelist section '&forward' was read!"
+
+     select case (trim(esoln_output))
+        case ('ALL','PER_PERIOD','PER_PERIOD_MODE')
+           continue
+        case default
+           write(0,*) "ERROR: namelist '&forward' esoln_output must be 'ALL', 'PER_PERIOD' or ", &
+                      "'PER_PERIOD_MODE' (got '"//trim(esoln_output)//"')"
+           call ModEM_abort()
+     end select
+
      ctrl % SFF = sff
      ctrl % primary_model = primary_model
      ctrl % primary_model_file = primary_model_file
@@ -1240,13 +1261,13 @@ Contains
       integer :: nl_fid
 
       write(nl_fid, *) '&forward'
-      write(nl_fid, *) '    SFF = .false.'
-      write(nl_fid, *) '    primary_model = "file"'
-      write(nl_fid, *) '    primary_model_file = "none"'
-      write(nl_fid, *) '    primary_field = "file"'
-      write(nl_fid, *) '    primary_field_file = "none"'
-      write(nl_fid, *) '    esoln_output = "none"'
-      write(nl_fid, *) '    external_source_file = "none"'
+      write(nl_fid, *) '    SFF = .false.  ! .true. forces the secondary field formulation (SFF)'
+      write(nl_fid, *) '    primary_model = "file"      ! source of the 1D model: "file" | "average"'
+      write(nl_fid, *) '    primary_model_file = "none" ! 1D model file when primary_model = "file"'
+      write(nl_fid, *) '    primary_field = "file"      ! source of the primary E-field: "file" | "compute"'
+      write(nl_fid, *) '    primary_field_file = "none" ! primary E-field (.esoln) when primary_field = "file"'
+      write(nl_fid, *) '    esoln_output = "ALL"        ! EM solution output granularity: "ALL" | "PER_PERIOD" | "PER_PERIOD_MODE"'
+      write(nl_fid, *) '    external_source_file = "none"   ! lets you set up an external source in spherical harmonics = "file"'
       write(nl_fid, *) '/'
 
   end subroutine gen_nml_section_forward

@@ -635,7 +635,7 @@ Subroutine Master_job_fwdPred(sigma,d1,eAll,comm,label)
 
      ! local variables
      Integer        :: iper, comm_current
-     Integer        :: per_index,pol_index,stn_index,iTx,i,iDt,j
+     Integer        :: per_index,pol_index,stn_index,iTx,i,iDt,j,iPol
      Integer        :: iRXsite, iDistSite
      character(80)  :: job_name
      character(len=80) :: label_lcl
@@ -694,6 +694,9 @@ Subroutine Master_job_fwdPred(sigma,d1,eAll,comm,label)
           do i = 1,d1%d(iTx)%nDt
               d1%d(iTx)%data(i)%errorBar = .false.
               iDt = d1%d(iTx)%data(i)%dataType
+              ! for single-field (SFF) data types, select the polarization this
+              ! block's mode name refers to (defaults to 1 for all other data)
+              iPol = pol_index_from_mode(eAll%solns(iTx),d1%d(iTx)%data(i)%modeName)
               do j = 1,d1%d(iTx)%data(i)%nSite
                   ! only compute the distortion response if the distortion 
                   ! parameter is defined
@@ -707,18 +710,18 @@ Subroutine Master_job_fwdPred(sigma,d1,eAll,comm,label)
                              distP%C(:,:,iDistSite), &
                              Full_Impedance, iRXsite, &
                              d1%d(iTx)%data(i)%value(:,j), &
-                             d1%d(iTx)%data(i)%orient(j))
+                             d1%d(iTx)%data(i)%orient(j),iPol=iPol)
                      else
                         call dataResp(eAll%solns(iTx),sigma,Full_Impedance, &
                              d1%d(iTx)%data(i)%rx(j), &
                              d1%d(iTx)%data(i)%value(:,j), &
-                             d1%d(iTx)%data(i)%orient(j))
+                             d1%d(iTx)%data(i)%orient(j),iPol=iPol)
                      end if
                   else
                      call dataResp(eAll%solns(iTx),sigma,iDt, &
                           d1%d(iTx)%data(i)%rx(j), &
                           d1%d(iTx)%data(i)%value(:,j), &
-                          d1%d(iTx)%data(i)%orient(j))
+                          d1%d(iTx)%data(i)%orient(j),iPol=iPol)
                   end if
               end do
           end do
