@@ -409,9 +409,9 @@ Contains
 
 
       if (sens_vector % isComplex) then
-          write(var_name, '(A5, A, A)') trim(typeDict(sens_vector % dataType) % id(iComp)), '.', trim(complex_part_lcl)
+          write(var_name, '(3A)') trim(typeDict(sens_vector % dataType) % id(iComp)), '.', trim(complex_part_lcl)
       else
-          write(var_name, '(A5)') trim(typeDict(sens_vector % dataType) % id(iComp))
+          write(var_name, '(A)') trim(typeDict(sens_vector % dataType) % id(iComp))
       end if
 
   end function generate_sens_variable_name
@@ -462,7 +462,8 @@ Contains
       do iSite = 1, sens_vector % nSite, 1
         site_group_name(:) = ''
 
-        write(site_group_name, '(A)') trim(rxDict(iSite) % id(1:6))
+        write(site_group_name, '(A)') trim(rxDict(sens_vector % rx(iSite)) % id)
+
         call ModEM_HDF5_create_group(sensVector_gid, trim(site_group_name), site_group_id)
 
         iCompType = 1

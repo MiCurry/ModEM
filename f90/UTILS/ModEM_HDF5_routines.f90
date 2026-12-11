@@ -326,22 +326,21 @@ subroutine ModEM_HDF5_close_group(group_id, hdferr)
 
 end subroutine ModEM_HDF5_close_group
 
-subroutine ModEM_HDF5_does_group_exist(file_id, group_name, exists, hdferr)
+function ModEM_HDF5_does_group_exist(file_id, group_name) result(exists)
 
     implicit none
 
     integer (kind=HID_T), intent(in) :: file_id
     character (len=*), intent(in) :: group_name
-    logical, intent(out) :: exists
-    integer, optional, intent(out) :: hdferr
+    logical :: exists
 
-    logical :: raise_error
     integer :: hdferr_lcl
 
-    raise_error = present(hdferr)
-    call h5lexists_f(file_id, group_name, exists, hdferr)
+    exists = .false.
 
-end subroutine ModEM_HDF5_does_group_exist
+    call h5lexists_f(file_id, group_name, exists, hdferr_lcl)
+
+end function ModEM_HDF5_does_group_exist
 
 subroutine ModEM_HDF5_iterate_group(loc_id, callback_function, hdferr)
 

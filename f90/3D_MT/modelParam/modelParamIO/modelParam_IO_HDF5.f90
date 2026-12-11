@@ -332,6 +332,9 @@ subroutine write_sigma_hdf5(file_id, m, dimension_location, var_name)
     call ModEM_HDF5_close_dataset(sigma_dset_id)
     call ModEM_HDF5_close_dataspace(sigma_dspace_id)
 
+    deallocate(sigma_out)
+    call deall_rscalar(ccond)
+
 end subroutine write_sigma_hdf5
 
 subroutine read_model_coords()
